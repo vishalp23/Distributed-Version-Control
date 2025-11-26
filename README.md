@@ -1,96 +1,191 @@
-# vgit: A Git Implementation in Go
+# vgit - Distributed Version Control System
 
-**vgit** is a lightweight, educational implementation of a distributed version control system, built from scratch in Go. It mimics the core functionality of Git to demonstrate how version control systems work under the hood.
+A fully functional distributed version control system built from scratch in Go, implementing Git's core functionality and the Smart HTTP protocol.
 
-This project was built to understand the internals of Git: **Objects** (Blobs, Trees, Commits), **References** (Branches, HEAD), and the **Index** (Staging Area).
+## 🚀 Features
 
-## 🚀 Features Implemented
+### Core Commands
+- ✅ **Repository Management**: `init`, `clone`
+- ✅ **Staging & Commits**: `add`, `commit`, `status`, `diff`
+- ✅ **History**: `log`
+- ✅ **Branching**: `branch`, `checkout`, `merge` (fast-forward)
+- ✅ **Remote Operations**: `remote`, `fetch`, `pull`, `push`
 
-### Core Plumbing (The Engine)
-*   **`init`**: Initialize a new `.git` repository structure.
-*   **`hash-object`**: Hash and store file content (Blobs).
-*   **`cat-file`**: Inspect the content of any object.
-*   **`write-tree`**: Create a Tree object from the Index.
-*   **`commit-tree`**: Create a Commit object.
+### Technical Highlights
+- **Object Storage**: SHA-1 content addressing with zlib compression
+- **Index/Staging Area**: Binary format compatible with Git
+- **Smart HTTP Protocol**: Full implementation for clone/fetch/push
+- **Packfile Format**: Parsing and generation of Git packfiles
+- **Authentication**: Environment variable support for credentials
+- **Remote Management**: Multiple remote repositories with nicknames
 
-### Porcelain (The User Interface)
-*   **`add`**: Stage files to the Index (Staging Area).
-*   **`commit`**: Create a new commit from staged changes.
-*   **`log`**: View the commit history.
-*   **`branch`**: Create new branches.
-*   **`checkout`**: Switch between branches or commits (Time Travel).
-
-## 🛠️ Installation
-
-You can build and install `vgit` using Go:
+## 📦 Installation
 
 ```bash
 # Clone the repository
-git clone https://github.com/vishalpatil/Distributed-Version-Control.git
+git clone https://github.com/vishalp23/Distributed-Version-Control
 cd Distributed-Version-Control
 
 # Build and install
-go install ./cmd/vgit
-```
-
-Ensure your Go bin directory is in your PATH. Alternatively, you can build it locally:
-
-```bash
 go build -o vgit cmd/vgit/main.go
 sudo mv vgit /usr/local/bin/
-```
 
-## 📖 Usage Guide
-
-### 1. Initialize a Repository
-```bash
-mkdir my-project
-cd my-project
+# Verify installation
 vgit init
 ```
 
-### 2. Stage and Commit Changes
+## 🔧 Configuration
+
+Set up your credentials (optional, for push operations):
+
 ```bash
-echo "Hello World" > hello.txt
-vgit add hello.txt
-vgit commit -m "Initial commit"
+# Add to ~/.zshrc or ~/.bashrc
+export VGIT_USERNAME="your-github-username"
+export VGIT_TOKEN="your-github-personal-access-token"
 ```
 
-### 3. View History
+To generate a GitHub Personal Access Token:
+1. Go to GitHub Settings → Developer settings → Personal access tokens
+2. Generate new token (classic)
+3. Select `repo` scope
+4. Copy the token
+
+## 📖 Usage
+
+### Basic Workflow
+
 ```bash
-vgit log HEAD
+# Initialize a new repository
+vgit init
+
+# Stage and commit files
+echo "Hello World" > file.txt
+vgit add file.txt
+vgit commit "Initial commit"
+
+# View status and history
+vgit status
+vgit log
 ```
 
-### 4. Branching
-```bash
-vgit branch feature-x
-vgit checkout feature-x
+### Branching
 
-echo "New Feature" > feature.txt
-vgit add feature.txt
-vgit commit -m "Add feature x"
+```bash
+# Create and switch to a new branch
+vgit branch feature
+vgit checkout feature
+
+# Make changes and commit
+echo "New feature" >> file.txt
+vgit add file.txt
+vgit commit "Add feature"
+
+# Merge back to main
+vgit checkout main
+vgit merge feature
 ```
 
-### 5. Switch Back to Master
+### Remote Operations
+
 ```bash
-vgit checkout master
-# feature.txt will disappear!
+# Add a remote repository
+vgit remote add origin https://github.com/username/repo
+
+# Clone a repository
+vgit clone https://github.com/username/repo
+
+# Fetch changes
+vgit fetch origin
+
+# Pull changes (fetch + merge)
+vgit pull origin
+
+# Push changes
+vgit push origin main
 ```
 
-## 🧠 How It Works
+## 🏗️ Architecture
 
-*   **Objects**: All data is stored in `.git/objects`. Files are **Blobs**, directories are **Trees**, and snapshots are **Commits**.
-*   **Addressing**: Everything is content-addressable using SHA-1 hashes.
-*   **References**: Branches are simple text files in `.git/refs/heads/` containing the hash of the latest commit.
-*   **Index**: The staging area is a binary file `.git/index` that tracks what will go into the next commit.
+```
+vgit/
+├── cmd/vgit/           # CLI entry point
+├── internal/
+│   ├── commands/       # High-level commands (add, commit, push, etc.)
+│   ├── object/         # Object storage (blob, tree, commit)
+│   ├── index/          # Staging area implementation
+│   ├── network/        # Smart HTTP protocol
+│   ├── packfile/       # Packfile parsing and generation
+│   └── config/         # Configuration management
+└── docs/               # Documentation
+```
 
-## 🔮 Future Improvements
+## 🔍 How It Works
 
-This is a basic implementation. Possible extensions include:
-*   **`status`**: Show modified/unstaged files.
-*   **`diff`**: Show line-by-line changes.
-*   **`merge`**: Combine branches.
-*   **`clone/push/pull`**: Remote repository interaction.
+### Object Storage
+- **Blobs**: Store file contents
+- **Trees**: Represent directory structures
+- **Commits**: Snapshots with metadata and parent references
+- Objects are stored in `.git/objects/` using SHA-1 hashing
+
+### Smart HTTP Protocol
+1. **Discovery**: Query remote refs via `git-upload-pack` or `git-receive-pack`
+2. **Negotiation**: Exchange want/have commits to minimize data transfer
+3. **Packfile Transfer**: Compressed bundle of objects
+4. **Update Refs**: Update local or remote references
+
+### Merge Algorithm
+- **Fast-Forward**: Move HEAD forward if no divergence
+- **Ancestry Check**: Traverse commit graph to detect relationships
+- **Three-Way Merge**: (Future enhancement)
+
+## 🧪 Testing
+
+```bash
+# Create a test repository
+mkdir test-repo && cd test-repo
+vgit init
+
+# Test basic operations
+echo "test" > file.txt
+vgit add file.txt
+vgit commit "Test commit"
+vgit log
+vgit status
+```
+
+## 📚 Learning Resources
+
+This project demonstrates:
+- Git's internal object model
+- Distributed version control architecture
+- Network protocols (HTTP, pkt-line)
+- Binary file formats and compression
+- Graph algorithms (commit ancestry)
+- Authentication and security
+
+## 🛠️ Future Enhancements
+
+- [ ] Three-way merge with conflict detection
+- [ ] Delta compression (OBJ_OFS_DELTA, OBJ_REF_DELTA)
+- [ ] SSH protocol support
+- [ ] Credential helper integration
+- [ ] Interactive rebase
+- [ ] Stash functionality
+- [ ] Annotated tags
+- [ ] Submodules
+
+## 📄 License
+
+MIT License - feel free to use this project for learning and experimentation.
+
+## 🤝 Contributing
+
+This is a learning project, but contributions and suggestions are welcome!
+
+## 🙏 Acknowledgments
+
+Built to understand Git's internals and the Smart HTTP protocol. Inspired by the official Git documentation and protocol specifications.
 
 ---
-*Built for learning purposes.*
+
+**Note**: This is an educational implementation. For production use, please use the official Git client.

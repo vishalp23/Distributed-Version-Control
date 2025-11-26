@@ -1,8 +1,10 @@
 # Binaries
-vgit
+/vgit
 
 # OS specific
 .DS_Store
 
 # Editor
 .vscode/
+
+.env

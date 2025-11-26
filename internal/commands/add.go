@@ -2,14 +2,47 @@ package commands
 
 import (
 	"fmt"
+	"io/fs"
 	"os"
+	"path/filepath"
+	"strings"
 	"syscall"
 
 	"github.com/vishalpatil/distributed-version-control/internal/index"
 	"github.com/vishalpatil/distributed-version-control/internal/object"
 )
 
-func Add(files []string) error {
+func Add(args []string) error {
+	// Expand directories to files
+	var files []string
+	for _, arg := range args {
+		info, err := os.Stat(arg)
+		if err != nil {
+			return fmt.Errorf("failed to stat %s: %w", arg, err)
+		}
+
+		if info.IsDir() {
+			err := filepath.Walk(arg, func(path string, info fs.FileInfo, err error) error {
+				if err != nil {
+					return err
+				}
+				if !info.IsDir() {
+					// Skip .git directory
+					if strings.Contains(path, ".git/") || strings.HasPrefix(path, ".git") {
+						return nil
+					}
+					files = append(files, path)
+				}
+				return nil
+			})
+			if err != nil {
+				return fmt.Errorf("failed to walk dir %s: %w", arg, err)
+			}
+		} else {
+			files = append(files, arg)
+		}
+	}
+
 	// Read existing index
 	entries, err := index.ReadIndex()
 	if err != nil {

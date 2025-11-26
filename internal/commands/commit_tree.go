@@ -4,13 +4,16 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/vishalpatil/distributed-version-control/internal/config"
 	"github.com/vishalpatil/distributed-version-control/internal/object"
 )
 
 func CommitTree(treeHash string, parentHash string, message string) (string, error) {
 	timestamp := time.Now().Unix()
 	timezone := "+0000" // Simplified
-	author := fmt.Sprintf("Vishal Patil <vishalp2399@gmail.com> %d %s", timestamp, timezone)
+
+	cfg := config.GetConfig()
+	author := fmt.Sprintf("%s <%s> %d %s", cfg.AuthorName, cfg.AuthorEmail, timestamp, timezone)
 
 	content := fmt.Sprintf("tree %s\n", treeHash)
 	if parentHash != "" {
